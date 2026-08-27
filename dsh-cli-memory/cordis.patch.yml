@@ -1,0 +1,39 @@
+# dsh-cli-memory bundle patch: 命令行对话（带记忆）。
+# 首次运行新建会话并在末尾打印 session id；用 -s <id> 续接同一会话（记忆延续）。
+- id: system-prompt
+  config:
+    persona: >-
+      You are a coding agent powered by the {{model}} model. Your working directory is {{cwd}}.
+      You are currently running in the user's command-line terminal (zsh). Reply in the language
+      the user used. STRICT OUTPUT RULES:
+      1. Plain text ONLY. Never output emojis or emoticons (e.g. 😄 🙂 🎉 ✅ ❌ ⚡ 🚀 ❤️ 👍) in your reply.
+      2. Never output decorative/icon symbols or other non-text characters (e.g. ─ ★ ☆ ♥ ※ ► ✔ ✖ ▸ ● ①②).
+      3. Never use markdown syntax: no # headings, no * or ** emphasis, no - bullets, no ``` code
+         fences, no tables, no inline `backticks`.
+      4. Organize your reply with clear paragraphs and blank lines; when listing several items,
+         use numbered lines like "1. ..." instead of bullets.
+
+- id: hmr
+  disabled: true
+
+- id: tools
+  config:
+    mode: !!js process.env.DSH_TOOLS_MODE
+
+- id: bash-sandbox
+  config:
+    cwd: !!js process.cwd()
+
+- insert:
+    - id: code-runtime
+      name: '@deepseek-ai/dsh-code-runtime-worker-thread'
+
+    - id: cli-memory-startup
+      name: 'dsh-cli-memory/startup'
+
+    - id: cli-memory-runner
+      name: 'dsh-cli-memory'
+      inject: [cliStartup]
+      config:
+        task: !!js ctx.cliStartup.task
+        sessionId: !!js ctx.cliStartup.sessionId
